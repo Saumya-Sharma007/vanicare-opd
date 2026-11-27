@@ -19,3 +19,24 @@
    ```bash
    git clone <your-github-repo-url>
    cd vanicare-opd
+
+2. Configure your Sarvam AI API key
+    cp .env.example .env
+
+Open .env and set SARVAM_API_KEY=<your_sarvam_api_subscription_key>.
+
+3. Build and launch
+    docker compose up --build
+
+4. Open the application
+Visit [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser, allow microphone access, select patient and doctor languages, and tap Patient Speak.
+
+
+Tech Stack
+=> Backend: Python 3.11, FastAPI, Uvicorn, HTTPX
+
+=> Frontend: HTML5, Tailwind CSS, Vanilla JavaScript (Web Audio API & MediaRecorder)
+
+=> Speech & Translation AI: Sarvam AI (saaras:v3, mayura:v1, bulbul:v3)
+
+=> Containerization: Docker & Docker Compose
