@@ -21,11 +21,13 @@
    cd vanicare-opd
 
 2. Configure your Sarvam AI API key
+    ```bash
     cp .env.example .env
 
 Open .env and set SARVAM_API_KEY=<your_sarvam_api_subscription_key>.
 
 3. Build and launch
+    ```bash
     docker compose up --build
 
 4. Open the application
@@ -33,6 +35,7 @@ Visit [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser, allow micr
 
 
 Tech Stack
+```bash
 => Backend: Python 3.11, FastAPI, Uvicorn, HTTPX
 
 => Frontend: HTML5, Tailwind CSS, Vanilla JavaScript (Web Audio API & MediaRecorder)
