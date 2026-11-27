@@ -17,7 +17,7 @@
 
 1. **Clone the repository**
    ```bash
-   git clone <your-github-repo-url>
+   git clone https://github.com/Saumya-Sharma007/vanicare-opd.git
    cd vanicare-opd
 
 2. Configure your Sarvam AI API key
