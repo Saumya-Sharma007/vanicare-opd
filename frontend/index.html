@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VaniCare OPD — Milestone 2 Pipeline</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-6">
+  <div class="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-xl font-bold text-white">VaniCare OPD — Milestone 2</h1>
+        <p class="text-sm text-slate-400">Patient Regional Speech → Doctor Translation & Voice Output</p>
+      </div>
+      <span id="apiBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300">
+        Checking API...
+      </span>
+    </div>
+
+    <!-- Dual Language Selectors -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="patientLang" class="block text-xs font-semibold uppercase tracking-wider text-sky-400 mb-2">
+          Patient Speaks (Mother Tongue)
+        </label>
+        <select id="patientLang" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="hi-IN">Hindi (हिंदी)</option>
+          <option value="bho-IN">Bhojpuri (भोजपुरी)</option>
+          <option value="mwr-IN">Marwari (मारवाड़ी)</option>
+          <option value="ta-IN">Tamil (தமிழ்)</option>
+          <option value="bn-IN">Bengali (বাংলা)</option>
+          <option value="mr-IN">Marathi (मराठी)</option>
+          <option value="gu-IN">Gujarati (ગુજરાતી)</option>
+          <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+          <option value="te-IN">Telugu (తెలుగు)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="doctorLang" class="block text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2">
+          Doctor Receives (Text + Audio)
+        </label>
+        <select id="doctorLang" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="en-IN">English (Indian)</option>
+          <option value="hi-IN">Hindi (हिंदी)</option>
+          <option value="ta-IN">Tamil (தமிழ்)</option>
+          <option value="bn-IN">Bengali (বাংলা)</option>
+          <option value="mr-IN">Marathi (मराठी)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Live Waveform -->
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+      <div class="flex justify-between text-xs text-slate-400 mb-2">
+        <span id="micStatus">Ready for patient symptom input</span>
+        <span id="timer">00:00</span>
+      </div>
+      <canvas id="waveform" width="640" height="72" class="w-full h-18 rounded-lg bg-slate-900"></canvas>
+    </div>
+
+    <!-- Controls -->
+    <div class="flex gap-4">
+      <button id="recordBtn" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white font-semibold py-3.5 px-6 rounded-xl transition cursor-pointer">
+        Patient Speak
+      </button>
+      <button id="stopBtn" disabled class="flex-1 bg-rose-600 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-rose-500 text-white font-semibold py-3.5 px-6 rounded-xl transition cursor-pointer">
+        Stop & Translate
+      </button>
+    </div>
+
+    <!-- Bilingual Result Cards -->
+    <div id="resultBox" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Original Patient Transcript -->
+        <div class="bg-slate-950 border border-sky-900/60 rounded-xl p-4 space-y-2">
+          <span id="patientTag" class="text-xs font-semibold uppercase tracking-wider text-sky-400">Patient Original</span>
+          <p id="rawTranscript" class="text-base text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <!-- Doctor Translated Output -->
+        <div class="bg-slate-950 border border-emerald-900/60 rounded-xl p-4 space-y-2">
+          <span id="doctorTag" class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Doctor Translation</span>
+          <p id="translatedText" class="text-base text-white font-medium leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Doctor Auto-Play Audio & Latency Breakdown -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="w-full sm:w-auto flex-1">
+          <p class="text-xs text-slate-400 mb-1">Doctor Spoken Audio (Auto-plays)</p>
+          <audio id="doctorAudio" controls class="h-9 w-full"></audio>
+        </div>
+        <div id="metricsBadge" class="text-xs text-slate-400 font-mono bg-slate-900 px-3 py-2 rounded-lg border border-slate-800"></div>
+      </div>
+    </div>
+
+    <p id="errorBox" class="hidden text-sm text-rose-400 bg-rose-950/50 border border-rose-800 rounded-xl p-3"></p>
+  </div>
+
+  <script>
+    const apiBadge = document.getElementById("apiBadge");
+    const patientLang = document.getElementById("patientLang");
+    const doctorLang = document.getElementById("doctorLang");
+    const recordBtn = document.getElementById("recordBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const micStatus = document.getElementById("micStatus");
+    const timerEl = document.getElementById("timer");
+    const resultBox = document.getElementById("resultBox");
+    const patientTag = document.getElementById("patientTag");
+    const doctorTag = document.getElementById("doctorTag");
+    const rawTranscript = document.getElementById("rawTranscript");
+    const translatedText = document.getElementById("translatedText");
+    const doctorAudio = document.getElementById("doctorAudio");
+    const metricsBadge = document.getElementById("metricsBadge");
+    const errorBox = document.getElementById("errorBox");
+    const canvas = document.getElementById("waveform");
+    const ctx = canvas.getContext("2d");
+
+    let mediaRecorder, audioChunks = [], audioCtx, analyser, animId, timerInterval, seconds = 0;
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        if (data.status === "connected") {
+          apiBadge.textContent = "Sarvam API Connected";
+          apiBadge.className = "px-3 py-1 rounded-full text-xs font-medium bg-emerald-950 text-emerald-300 border border-emerald-700";
+        } else {
+          apiBadge.textContent = data.status;
+          showError(data.message);
+        }
+      } catch {
+        apiBadge.textContent = "Server Offline";
+      }
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove("hidden");
+    }
+
+    function drawWaveform() {
+      if (!analyser) return;
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      analyser.getByteTimeDomainData(dataArray);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath();
+
+      const sliceWidth = canvas.width / bufferLength;
+      let x = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        const v = dataArray[i] / 128.0;
+        const y = (v * canvas.height) / 2;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        x += sliceWidth;
+      }
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+      animId = requestAnimationFrame(drawWaveform);
+    }
+
+    recordBtn.addEventListener("click", async () => {
+      errorBox.classList.add("hidden");
+      resultBox.classList.add("hidden");
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+
+        audioCtx = new AudioContext();
+        const source = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        source.connect(analyser);
+        drawWaveform();
+
+        mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+        audioChunks = [];
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          cancelAnimationFrame(animId);
+          clearInterval(timerInterval);
+          micStatus.textContent = "Transcribing, translating & generating doctor voice...";
+
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          const formData = new FormData();
+          formData.append("audio", blob, "patient_turn.webm");
+          formData.append("patient_lang", patientLang.value);
+          formData.append("doctor_lang", doctorLang.value);
+
+          try {
+            const res = await fetch("/api/process-patient-turn", { method: "POST", body: formData });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Pipeline error");
+            if (data.status === "no_speech") {
+              showError(data.message);
+              micStatus.textContent = "No speech detected";
+              return;
+            }
+
+            patientTag.textContent = `Patient (${data.patient_language})`;
+            doctorTag.textContent = `Doctor (${data.doctor_language})`;
+            rawTranscript.textContent = data.raw_transcript;
+            translatedText.textContent = data.translated_text;
+
+            const m = data.metrics;
+            metricsBadge.textContent = `STT ${m.stt_ms}ms | Trans ${m.translate_ms}ms | TTS ${m.tts_ms}ms | Total ${m.total_ms}ms`;
+
+            if (data.audio_base64) {
+              doctorAudio.src = `data:audio/wav;base64,${data.audio_base64}`;
+              doctorAudio.play().catch(() => {});
+            }
+
+            resultBox.classList.remove("hidden");
+            micStatus.textContent = "Turn complete";
+          } catch (err) {
+            showError(err.message);
+            micStatus.textContent = "Error";
+          }
+        };
+
+        mediaRecorder.start();
+        seconds = 0;
+        timerEl.textContent = "00:00";
+        timerInterval = setInterval(() => {
+          seconds++;
+          timerEl.textContent = `00:${String(seconds).padStart(2, "0")}`;
+        }, 1000);
+
+        micStatus.textContent = "Listening to patient...";
+        recordBtn.disabled = true;
+        stopBtn.disabled = false;
+      } catch (err) {
+        showError("Mic error: " + err.message);
+      }
+    });
+
+    stopBtn.addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+        recordBtn.disabled = false;
+        stopBtn.disabled = true;
+      }
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>
