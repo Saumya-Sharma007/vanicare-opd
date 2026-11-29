@@ -5,7 +5,9 @@ services:
     ports:
       - "8000:8000"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
       - SARVAM_BASE_URL=${SARVAM_BASE_URL:-https://api.sarvam.ai}
     restart: unless-stopped
