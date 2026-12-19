@@ -2,6 +2,7 @@ import httpx
 from fastapi import HTTPException
 from backend.config import (
     DEFAULT_TTS_SPEAKER,
+    LLM_MODEL,
     SARVAM_API_KEY,
     SARVAM_BASE_URL,
     STT_MODEL,
@@ -55,6 +56,7 @@ async def transcribe_audio(
         "transcript": payload.get("transcript", "").strip(),
         "bcp47": payload.get("language_code") or bcp47,
         "label": lang_meta["label"],
+        "dialect_hint": lang_meta.get("dialect_hint"),
     }
 
 
@@ -66,7 +68,6 @@ async def translate_text(text: str, source_key: str, target_key: str) -> str:
     src_bcp47 = SUPPORTED_LANGUAGES.get(source_key, SUPPORTED_LANGUAGES["hi-IN"])["bcp47"]
     tgt_bcp47 = SUPPORTED_LANGUAGES.get(target_key, SUPPORTED_LANGUAGES["en-IN"])["bcp47"]
 
-    # Skip API call if both sides use the same base language code
     if src_bcp47 == tgt_bcp47:
         return text
 
@@ -113,3 +114,28 @@ async def synthesize_speech(text: str, target_key: str) -> str:
 
     audios = resp.json().get("audios", [])
     return audios[0] if audios else ""
+
+
+async def sarvam_chat_completion(system_prompt: str, user_prompt: str) -> str:
+    """Calls Sarvam-M chat completions for clinical symptom structuring."""
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        resp = await client.post(
+            f"{SARVAM_BASE_URL}/v1/chat/completions",
+            headers=_headers(json_content=True),
+            json={
+                "model": LLM_MODEL,
+                "temperature": 0.1,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            },
+        )
+
+    if resp.status_code != 200:
+        raise HTTPException(status_code=resp.status_code, detail=f"Clinical LLM Error: {resp.text}")
+
+    choices = resp.json().get("choices", [])
+    if not choices:
+        return "{}"
+    return choices[0].get("message", {}).get("content", "{}").strip()

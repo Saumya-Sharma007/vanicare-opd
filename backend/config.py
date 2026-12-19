@@ -10,6 +10,7 @@ SARVAM_BASE_URL = os.getenv("SARVAM_BASE_URL", "https://api.sarvam.ai").rstrip("
 STT_MODEL = "saaras:v3"
 TRANSLATE_MODEL = "mayura:v1"
 TTS_MODEL = "bulbul:v3"
+LLM_MODEL = "sarvam-105b"
 DEFAULT_TTS_SPEAKER = "priya"
 
 # Supported Patient & Doctor Languages (maps dialects to closest Sarvam BCP-47 code)
