@@ -6,8 +6,13 @@
 
 ## Initial Prototype Scope (2 Milestones)
 
-- **Milestone 1 — Browser Voice Capture & Environment Setup:** WebRTC echo-cancelled microphone capture with live waveform feedback, FastAPI backend, and Sarvam AI health verification.
-- **Milestone 2 — Patient Regional Speech-to-Translation & Doctor Audio Pipeline:** End-to-end regional speech transcription (`saaras:v3` in `codemix` mode), colloquial translation (`mayura:v1` in `modern-colloquial` mode), and spoken doctor audio synthesis (`bulbul:v3`) across Hindi, Bhojpuri, Marwari, Tamil, Bengali, Marathi, Gujarati, Kannada, and Telugu.
+Milestone 1 — Browser Voice Capture & Environment Setup: WebRTC echo-cancelled microphone capture with live waveform feedback, FastAPI backend, and Sarvam AI health verification.
+
+Milestone 2 — Patient Regional Speech-to-Translation & Doctor Audio Pipeline: End-to-end regional speech transcription (saaras:v3 in codemix mode), colloquial translation (mayura:v1 in modern-colloquial mode), and spoken doctor audio synthesis (bulbul:v3) across Hindi, Bhojpuri, Marwari, Tamil, Bengali, Marathi, Gujarati, Kannada, and Telugu.
+
+Milestone 3 — Structured Clinical Note Extraction: Real-time extraction via sarvam-105b (with deterministic fallback handling) into a 5-field clinical intake summary (Chief Complaint, Onset & Duration, Character & Severity, Associated Symptoms, History & Triggers) with amber verification highlights and clipboard export.
+
+Milestone 4 — Two-Way Doctor Follow-Up & Noisy-OPD Resilience: Bidirectional doctor-to-patient speech translation and cached regional retry prompts for noisy OPD rooms.
 
 *(Future Roadmap: Structured English clinical note extraction via `sarvam-105b`, two-way doctor follow-up speech, and noisy-OPD cached retry prompts.)*
 
