@@ -4,7 +4,7 @@
 
 ---
 
-## Initial Prototype Scope (2 Milestones)
+## Prototype Scope (4 Milestones)
 
 Milestone 1 — Browser Voice Capture & Environment Setup: WebRTC echo-cancelled microphone capture with live waveform feedback, FastAPI backend, and Sarvam AI health verification.
 
